@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#111318">
+<meta name="color-scheme" content="dark">
+<title>REP LOG</title>
+<meta name="claude:search" content="筋トレの記録アプリ。部位と種目を選んで重量と回数をセットごとに記録し、前回の記録の表示、休憩タイマー、カレンダー履歴、推定1RMや体重のグラフ、RM計算ができる。ダークテーマのスマホ向けワークアウトログ、トレーニング日記。">
+<style>
+:root{
+  --bg:#111318; --card:#1b1e25; --card2:#23272f; --line:#2c313a;
+  --tx:#eceef2; --sub:#8b919c; --acc:#ff7a3d; --acc2:#ffb08a; --ok:#3ecf8e; --ng:#ff5c6c;
+  --st:env(safe-area-inset-top); --sb:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+body{padding-top:calc(var(--st) + 58px);padding-bottom:calc(64px + var(--sb));overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{resize:vertical;min-height:64px}
+h1{font-size:20px;margin:16px 16px 8px;letter-spacing:.02em}
+h2{font-size:13px;color:var(--sub);font-weight:600;margin:20px 16px 8px;letter-spacing:.04em}
+.wrap{padding:0 12px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.sub{color:var(--sub);font-size:13px}
+.muted{color:var(--sub)}
+.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--sub)}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;background:var(--card2);font-weight:600;text-align:center}
+.btn.primary{background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;border:1px dashed var(--line);color:var(--sub)}
+.btn.danger{background:transparent;color:var(--ng);border:1px solid #3a2a2e}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:13px;border-radius:10px}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 4px;border-radius:8px;font-size:13px;color:var(--sub)}
+.seg button.on{background:var(--acc);color:#fff;font-weight:600}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(17,19,24,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--sb);z-index:20}
+nav button{flex:1;padding:8px 0 7px;font-size:10px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+
+/* record */
+.datebar{display:flex;align-items:center;gap:8px;margin:12px 12px 4px}
+.datebar button{width:44px;height:44px;border-radius:12px;background:var(--card);font-size:22px}
+.datebar input{text-align:center;font-weight:600;background:var(--card);border:0;height:44px}
+.daylabel{display:flex;align-items:center;justify-content:space-between;color:var(--sub);font-size:13px;margin:4px 12px 12px}
+.daylabel .seg{width:120px}
+.daylabel .seg button{padding:6px 4px}
+.log h3{margin:0;font-size:16px}
+.log .sets{margin-top:8px;font-size:14px;line-height:1.7;color:#cfd3da}
+.log .sets b{color:var(--acc2);font-weight:600;display:inline-block;min-width:20px}
+.empty{text-align:center;color:var(--sub);padding:28px 0 18px;font-size:14px}
+
+/* sheet */
+#sheet{position:fixed;left:0;right:0;bottom:0;top:calc(var(--st) + 58px);background:var(--bg);z-index:40;overflow-y:auto;padding:0 0 calc(24px + var(--sb));transform:translateY(100%);transition:transform .25s ease;-webkit-overflow-scrolling:touch}
+#sheet:not(.open){visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+#sheet.open{transform:none}
+.sheethead{position:sticky;top:0;background:rgba(17,19,24,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:10px 12px;z-index:2;border-bottom:1px solid var(--line)}
+.sheethead .t{font-weight:700;font-size:16px;text-align:center;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheethead button{color:var(--acc);font-weight:600;padding:8px;min-width:60px}
+.parts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.parts button{background:var(--card);border-radius:12px;padding:14px 12px;text-align:left}
+.parts button.on{outline:2px solid var(--acc)}
+.parts .n{font-weight:700;font-size:15px}
+.list button.item{display:flex;width:100%;justify-content:space-between;align-items:center;padding:14px;background:var(--card);border-radius:12px;margin-bottom:8px;text-align:left}
+
+.set{display:flex;align-items:center;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}
+.set:last-child{border-bottom:0}
+.set .no{width:20px;color:var(--acc2);font-weight:700;text-align:center;font-size:14px}
+.set input{width:84px;padding:10px 8px;text-align:right}
+.set input.r{width:64px}
+.set .u{font-size:12px;color:var(--sub)}
+.set .ic{width:34px;height:34px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:15px}
+.set .ic.del{background:transparent;color:var(--sub);margin-left:auto}
+.stat{display:flex;gap:8px}
+.stat div{flex:1;background:var(--card2);border-radius:10px;padding:8px 10px}
+.stat .k{font-size:11px;color:var(--sub)}
+.stat .v{font-size:17px;font-weight:700;margin-top:2px}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .w{font-size:11px;color:var(--sub);padding:4px 0}
+.cal .w.sun{color:#ff7d8a}.cal .w.sat{color:#7db3ff}
+.cal button{aspect-ratio:1/1;border-radius:10px;font-size:14px;position:relative;background:transparent}
+.cal button.has{background:#3a2418;color:var(--acc2);font-weight:700}
+.cal button.today{outline:1.5px solid var(--acc)}
+.cal button .dot{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--acc)}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhead button{width:40px;height:36px;border-radius:10px;background:var(--card2);font-size:18px}
+.partrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.partrow:last-child{border-bottom:0}
+.days{font-weight:700}
+.days.warn{color:var(--acc2)}
+
+canvas{width:100%;height:230px;display:block}
+.hist{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist:last-child{border-bottom:0}
+
+table.rm{width:100%;border-collapse:collapse;font-size:14px}
+table.rm td{padding:7px 4px;border-bottom:1px solid var(--line)}
+table.rm td:nth-child(2),table.rm td:nth-child(3){text-align:right}
+.big1rm{font-size:30px;font-weight:800;color:var(--acc);text-align:center;margin:6px 0 2px}
+
+.presets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.presets button{background:var(--card2);border-radius:10px;padding:12px 0;font-weight:600}
+.presets button.on{background:var(--acc);color:#fff}
+
+/* timer */
+#timer{position:fixed;left:0;right:0;top:0;z-index:60;background:#1a1d23;border-bottom:1px solid var(--line);padding:calc(var(--st) + 6px) 12px 6px;display:flex;align-items:center;gap:6px;height:calc(var(--st) + 58px)}
+#timer .tl{margin-right:auto}
+#timer .lbl{font-size:11px;color:var(--sub)}
+#timer b{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1}
+#timer button{background:var(--card2);border-radius:9px;padding:9px 11px;font-size:13px;font-weight:600}
+#timer #tGo{background:var(--acc);color:#fff;padding:9px 16px}
+#timer select{width:auto;padding:8px 10px;font-size:14px;border-radius:9px}
+#timer.idle #tRun{display:none}
+#timer.run #tSel,#timer.run #tGo{display:none}
+#tRun{display:flex;gap:6px}
+#timer.run{background:#2a1a12;border-bottom-color:#5a321d}
+#timer.run .lbl{color:var(--acc2)}
+#timer.done{background:var(--acc)}
+#timer.done .lbl,#timer.done b{color:#fff}
+#timer.done #tRun button{background:rgba(0,0,0,.2)}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 68px);transform:translateX(-50%);background:#2b3039;color:var(--tx);padding:10px 16px;border-radius:99px;font-size:13px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+.ex-row{align-items:center}
+.ex-row .nm{flex:1;min-width:0}
+.ex-row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;background:var(--card);transition:background .15s}
+.ex-row .grip{color:var(--sub);margin-right:10px;font-size:16px}
+.ex-row.pressing{background:var(--card2)}
+.ex-row.dragging{z-index:5;background:var(--card2);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.55);border-bottom-color:transparent;transition:none}
+.ex-row.dragging .grip{color:var(--acc)}
+.foot{text-align:center;color:var(--sub);font-size:11px;margin:24px 0 8px}
+#dlg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+#dlg[hidden]{display:none}
+#dlg .box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:360px}
+#dlgMsg{white-space:pre-wrap;line-height:1.6;margin-bottom:14px}
+#dlgIn{margin-bottom:14px}
+#dlg .btns{display:flex;gap:8px}
+#dlg .btns button{flex:1;padding:12px;border-radius:12px;background:var(--card2);font-weight:600}
+#dlg .btns button.ok{background:var(--acc);color:#fff}
+#dlg .btns button.ok.danger{background:var(--ng)}
+.banner{margin:0 12px 10px;padding:10px 12px;border-radius:12px;background:#2a2320;color:var(--acc2);font-size:13px;line-height:1.5}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px}
+.sync i{width:9px;height:9px;border-radius:50%;background:var(--sub);display:inline-block}
+.sync.ok i{background:var(--ok)}.sync.busy i{background:var(--acc2)}.sync.err i,.sync.local i,.sync.slow i{background:var(--ng)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="main"></main>
+
+<nav id="nav">
+  <button data-tab="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16M7 8v8M17 8v8M2 10v4M22 10v4"/></svg>記録</button>
+  <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>履歴</button>
+  <button data-tab="graph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>グラフ</button>
+  <button data-tab="tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>ツール</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+</nav>
+
+<div id="sheet"></div>
+
+<div id="timer" class="idle">
+  <div class="tl"><div class="lbl" id="tLbl">休憩タイマー</div><b id="tTime">1:30</b></div>
+  <select id="tSel"></select>
+  <button id="tGo" data-act="tgo">スタート</button>
+  <span id="tRun"><button data-act="tstop">停止</button></span>
+</div>
+<div id="toast"></div>
+<div id="dlg" hidden><div class="box"><div id="dlgMsg"></div><input id="dlgIn" hidden><div class="btns"><button id="dlgNo">キャンセル</button><button id="dlgOk" class="ok">OK</button></div></div></div>
+
+<script>
+'use strict';
+const APP_VERSION = '1.5.0-artifact';
+const KEY = 'replog-artifact-cache-v1';
+
+/* ---------- 便利関数 ---------- */
+const $ = (s) => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const mdw = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}月${d.getDate()}日(${WD[d.getDay()]})`; };
+const md = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const daysBetween = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
+const r1 = (v) => Math.round(v * 10) / 10;
+const fmt = (v) => (v == null || isNaN(v)) ? '-' : (Number.isInteger(r1(v)) ? String(r1(v)) : r1(v).toFixed(1));
+const num = (v) => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- データ ---------- */
+function defaultData() {
+  const parts = [['chest', '胸'], ['back', '背中'], ['legs', '脚'], ['shoulder', '肩'], ['arms', '腕'], ['abs', '腹']]
+    .map(([id, name], i) => ({ id, name, order: i }));
+  const ex = {
+    chest: ['ベンチプレス', 'インクラインベンチプレス', 'ダンベルプレス', 'ダンベルフライ', 'チェストプレス', 'ディップス'],
+    back: ['デッドリフト', '懸垂', 'ラットプルダウン', 'ベントオーバーロウ', 'シーテッドロウ'],
+    legs: ['スクワット', 'レッグプレス', 'ブルガリアンスクワット', 'レッグエクステンション', 'レッグカール'],
+    shoulder: ['ショルダープレス', 'サイドレイズ', 'リアレイズ', 'アップライトロウ'],
+    arms: ['バーベルカール', 'ダンベルカール', 'ハンマーカール', 'トライセプスプレスダウン', 'ライイングエクステンション'],
+    abs: ['クランチ', 'レッグレイズ', 'アブローラー']
+  };
+  const exercises = [];
+  for (const p of parts) ex[p.id].forEach((name, i) => exercises.push({ id: `d-${p.id}-${i}`, partId: p.id, name, type: p.id === 'cardio' ? 'cardio' : 'weight' }));
+  return { version: 1, settings: { unit: 'kg', rest: 90 }, parts, exercises, logs: [], body: [] };
+}
+/* ---------- 保存：Claudeのデータベース（端末をまたいで同期）＋この端末のキャッシュ ---------- */
+const DEF_CFG = JSON.stringify((() => { const d = defaultData(); return { settings: d.settings, parts: d.parts, exercises: d.exercises }; })());
+const RS = { store: null, base: null, ready: false, mode: 'loading', synced: {}, dirty: new Set(), W: {}, got: {}, srv: { config: undefined, logs: {}, body: {} }, active: 0, waiting: [] };
+let unsynced = {};
+function load() {
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY));
+    if (c && c.data && c.data.parts && c.data.exercises) { RS.synced = c.synced || {}; unsynced = c.unsynced || {}; c.data.body = c.data.body || []; return c.data; }
+  } catch (e) {}
+  return defaultData();
+}
+let db = load();
+dropCardio();
+function writeCache() { try { localStorage.setItem(KEY, JSON.stringify({ data: db, synced: RS.synced, unsynced })); } catch (e) {} }
+function items() {
+  const m = {};
+  const cfg = JSON.stringify({ settings: db.settings, parts: db.parts, exercises: db.exercises });
+  if ('config' in RS.synced || cfg !== DEF_CFG) m.config = cfg;
+  for (const l of db.logs) m['logs/' + l.id] = JSON.stringify(l);
+  for (const b of db.body) m['body/' + b.date] = JSON.stringify(b);
+  return m;
+}
+function save() {
+  const m = items();
+  for (const p in m) if (RS.synced[p] !== m[p]) { RS.synced[p] = m[p]; mark(p, 'set'); }
+  for (const p of Object.keys(RS.synced)) if (!(p in m)) { delete RS.synced[p]; mark(p, 'del'); }
+  writeCache();
+}
+function mark(p, kind) { if (RS.ready) queueWrite(p); else unsynced[p] = kind; }
+const refOf = (p) => { const c = RS.store.doc(RS.base + '/config'); if (p === 'config') return c; const [col, id] = p.split('/'); return c.collection(col).doc(id); };
+function slot() { if (RS.active < 4) { RS.active++; return Promise.resolve(); } return new Promise((r) => RS.waiting.push(r)); }
+function free() { const n = RS.waiting.shift(); if (n) n(); else RS.active--; }
+function queueWrite(p) {
+  RS.dirty.add(p); setSync('busy');
+  const w = RS.W[p] || (RS.W[p] = { t: null, chain: Promise.resolve(), n: 0 });
+  clearTimeout(w.t);
+  w.t = setTimeout(() => {
+    w.t = null; w.n++;
+    w.chain = w.chain.then(async () => {
+      await slot();
+      try {
+        const j = RS.synced[p], ref = refOf(p);
+        for (let tries = 0; ; tries++) {
+          try { if (j === undefined) await ref.delete(); else await ref.set(JSON.parse(j)); break; }
+          catch (e) { if (e && e.code === 'unavailable' && tries < 1) { await new Promise((r) => setTimeout(r, 800 + Math.random() * 1200)); continue; } throw e; }
+        }
+      } catch (e) {
+        unsynced[p] = RS.synced[p] === undefined ? 'del' : 'set'; writeCache();
+        if (e && e.code === 'quota_exceeded') notice('保存できる量の上限に達しました。古い記録を削除してください。');
+        RS.failed = true;
+      } finally { free(); }
+    }).finally(() => {
+      w.n--;
+      if (!w.n && !w.t) { RS.dirty.delete(p); if (!RS.dirty.size) { setSync(RS.failed ? 'err' : 'ok'); RS.failed = false; } }
+    });
+  }, p === 'config' ? 300 : 700);
+}
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function setFromMap(m) {
+  if (m.config) { const c = JSON.parse(m.config); db.settings = Object.assign({ unit: 'kg', rest: 90 }, c.settings || {}); db.parts = c.parts || db.parts; db.exercises = c.exercises || db.exercises; }
+  db.logs = []; db.body = [];
+  for (const p in m) { if (p.startsWith('logs/')) db.logs.push(JSON.parse(m[p])); else if (p.startsWith('body/')) db.body.push(JSON.parse(m[p])); }
+  dropCardio();
+}
+// 有酸素は使わない：記録のない有酸素の種目と「有酸素」部位を外す
+function dropCardio() {
+  const used = new Set(db.logs.map((l) => l.exId));
+  db.exercises = db.exercises.filter((e) => e.type !== 'cardio' || used.has(e.id));
+  db.parts = db.parts.filter((p) => p.id !== 'cardio' || db.exercises.some((e) => e.partId === 'cardio'));
+}
+function applyServer() {
+  if (!(RS.got.config && RS.got.logs && RS.got.body)) return;
+  const sv = {};
+  if (RS.srv.config) sv.config = JSON.stringify(RS.srv.config);
+  for (const k in RS.srv.logs) sv[k] = JSON.stringify(RS.srv.logs[k]);
+  for (const k in RS.srv.body) sv[k] = JSON.stringify(RS.srv.body[k]);
+  const local = items();
+  const next = { ...sv };
+  if (!RS.ready) {
+    // 初回：サーバーの内容を正とし、オフライン中にこの端末で変えた分だけ上乗せ
+    for (const p in unsynced) { if (unsynced[p] === 'set' && local[p]) next[p] = local[p]; else if (unsynced[p] === 'del') delete next[p]; }
+    if (!next.config && local.config) next.config = local.config;
+    RS.synced = { ...sv }; setFromMap(next); RS.ready = true; unsynced = {};
+    setSync('ok'); save(); refresh(); return;
+  }
+  for (const p of RS.dirty) { if (local[p]) next[p] = local[p]; else delete next[p]; }
+  if (st.editing && local['logs/' + st.editing]) next['logs/' + st.editing] = local['logs/' + st.editing];
+  if (!next.config && local.config) next.config = local.config;
+  for (const p in sv) if (!RS.dirty.has(p)) RS.synced[p] = sv[p];
+  for (const p of Object.keys(RS.synced)) if (!(p in sv) && !RS.dirty.has(p)) delete RS.synced[p];
+  setFromMap(next); writeCache(); refresh();
+}
+function refresh() {
+  if (drag || press) return;
+  const ae = document.activeElement;
+  if (st.sheetMode === 'edit' || (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && $('#main').contains(ae))) return;
+  if (st.sheetMode === 'pick') sheetPick(); else render();
+}
+const SYNC_TXT = { loading: '読み込み中…', slow: 'サーバーに接続できません（この端末に一時保存中）', ok: '保存済み（どの端末からでも同じ記録）', busy: '保存中…', err: '保存に失敗しました（この端末に一時保存中）', local: 'この端末のブラウザにだけ保存しています' };
+const syncHtml = () => `<div id="syncState" class="sync ${RS.mode}"><i></i><span>${SYNC_TXT[RS.mode]}</span></div>`;
+const bannerHtml = () => `<div id="banner">${['slow', 'err', 'local'].includes(RS.mode) ? `<div class="banner">${SYNC_TXT[RS.mode]}</div>` : ''}</div>`;
+function setSync(m) {
+  RS.mode = m;
+  const el = $('#syncState'); if (el) el.outerHTML = syncHtml();
+  const bn = $('#banner'); if (bn) bn.outerHTML = bannerHtml();
+}
+async function initRemote() {
+  const tmo = setTimeout(() => { if (!RS.ready) setSync('slow'); }, 10000);
+  if (!window.claude || !claude.use) { clearTimeout(tmo); setSync('local'); return; }
+  const store = await claude.use('db'); const user = await claude.use('user');
+  const id = user ? await user.id() : null;
+  if (!store || !id) { clearTimeout(tmo); setSync('local'); return; }
+  RS.store = store; RS.base = 'data/users/' + id;
+  const onErr = () => { clearTimeout(tmo); setSync(RS.ready ? 'err' : 'local'); };
+  const ready = () => { if (RS.got.config && RS.got.logs && RS.got.body) clearTimeout(tmo); applyServer(); };
+  const cref = store.doc(RS.base + '/config');
+  cref.onSnapshot((d) => { if (d.metadata.fromCache) return; RS.srv.config = d.exists ? clone(d.data()) : undefined; RS.got.config = true; ready(); }, onErr);
+  cref.collection('logs').onSnapshot((q) => { if (q.metadata.fromCache) return; const o = {}; q.docs.forEach((d) => { o['logs/' + d.id] = clone(d.data()); }); RS.srv.logs = o; RS.got.logs = true; ready(); }, onErr);
+  cref.collection('body').onSnapshot((q) => { if (q.metadata.fromCache) return; const o = {}; q.docs.forEach((d) => { o['body/' + d.id] = clone(d.data()); }); RS.srv.body = o; RS.got.body = true; ready(); }, onErr);
+}
+
+/* ---------- 画面内ダイアログ（Artifactでは confirm / prompt が使えないため） ---------- */
+function dialog({ msg, input = null, ok = 'OK', cancel = 'キャンセル', danger = false }) {
+  return new Promise((res) => {
+    const d = $('#dlg'), inp = $('#dlgIn'), bo = $('#dlgOk'), bn = $('#dlgNo');
+    $('#dlgMsg').textContent = msg; bo.textContent = ok; bo.classList.toggle('danger', danger);
+    bn.hidden = cancel === null; bn.textContent = cancel || '';
+    inp.hidden = input === null; inp.value = input ?? '';
+    d.hidden = false; if (input !== null) setTimeout(() => inp.focus(), 50);
+    const done = (v) => { d.hidden = true; bo.onclick = bn.onclick = inp.onkeydown = null; res(v); };
+    bo.onclick = (e) => { e.stopPropagation(); done(input !== null ? inp.value : true); };
+    bn.onclick = (e) => { e.stopPropagation(); done(input !== null ? null : false); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } };
+  });
+}
+const ask = (msg, o = {}) => dialog({ msg, ...o });
+const askText = (msg, def = '') => dialog({ msg, input: def });
+const notice = (msg) => dialog({ msg, cancel: null });
+
+const unit = () => db.settings.unit;
+const LB = 2.20462;
+const toDisp = (kg) => kg == null ? null : (unit() === 'lbs' ? kg * LB : kg);
+const fromDisp = (v) => v == null ? null : (unit() === 'lbs' ? v / LB : v);
+const exById = (id) => db.exercises.find((e) => e.id === id);
+const partById = (id) => db.parts.find((p) => p.id === id);
+const sortedParts = () => [...db.parts].sort((a, b) => a.order - b.order);
+const e1rm = (w, r) => (!w || !r) ? 0 : (r === 1 ? w : w * (1 + r / 30));
+const validSets = (log) => (log.sets || []).filter((s) => s.w != null && s.r);
+function logStats(log) {
+  const vs = validSets(log);
+  return {
+    max: vs.reduce((m, s) => Math.max(m, s.w), 0),
+    rm: vs.reduce((m, s) => Math.max(m, e1rm(s.w, s.r)), 0),
+    vol: vs.reduce((m, s) => m + s.w * s.r, 0),
+    reps: vs.reduce((m, s) => m + s.r, 0)
+  };
+}
+function prevLog(exId, date) {
+  return db.logs.filter((l) => l.exId === exId && l.date < date && isFilled(l)).sort((a, b) => b.date.localeCompare(a.date))[0];
+}
+function lastDateOfPart(partId) {
+  const ids = new Set(db.exercises.filter((e) => e.partId === partId).map((e) => e.id));
+  let last = null;
+  for (const l of db.logs) if (ids.has(l.exId) && isFilled(l) && (!last || l.date > last)) last = l.date;
+  return last;
+}
+function lastDateOfEx(exId) {
+  let last = null;
+  for (const l of db.logs) if (l.exId === exId && isFilled(l) && (!last || l.date > last)) last = l.date;
+  return last;
+}
+function isFilled(l) {
+  const ex = exById(l.exId);
+  if (!ex) return false;
+  if (ex.type === 'cardio') return !!(l.min || l.km);
+  return validSets(l).length > 0;
+}
+function sinceLabel(d) {
+  if (!d) return '未実施';
+  const n = daysBetween(d, today());
+  return n === 0 ? '今日' : n === 1 ? '昨日' : `${n}日前`;
+}
+function setsText(log) {
+  const ex = exById(log.exId);
+  if (ex.type === 'cardio') {
+    const a = [];
+    if (log.min) a.push(`${fmt(log.min)}分`);
+    if (log.km) a.push(`${fmt(log.km)}km`);
+    return a.join(' / ') || '-';
+  }
+  return validSets(log).map((s) => `${fmt(toDisp(s.w))}${unit()}×${s.r}`).join('　');
+}
+
+/* ---------- 状態 ---------- */
+const st = { tab: 'rec', date: today(), calMonth: today().slice(0, 7), gEx: null, gMetric: 'rm', gRange: 90, rmW: '', rmR: '', addPart: null, editing: null, sheetMode: null };
+
+/* ---------- 画面描画 ---------- */
+function render() {
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === st.tab));
+  const m = $('#main');
+  m.innerHTML = ({ rec: viewRec, cal: viewCal, graph: viewGraph, tool: viewTool, set: viewSet })[st.tab]();
+  if (st.tab === 'graph') drawGraph();
+}
+
+function viewRec() {
+  const logs = db.logs.filter((l) => l.date === st.date && exById(l.exId));
+  const label = st.date === today() ? '今日' : st.date === addDays(today(), -1) ? '昨日' : '';
+  let h = `<div class="datebar"><button data-act="dprev">‹</button><input type="date" id="dateIn" value="${st.date}"><button data-act="dnext">›</button></div>
+  <div class="daylabel"><span>${mdw(st.date)}${label ? '・' + label : ''}</span><div class="seg">${['kg', 'lbs'].map((u) => `<button class="${unit() === u ? 'on' : ''}" data-act="unit" data-u="${u}">${u}</button>`).join('')}</div></div>${bannerHtml()}<div class="wrap">`;
+  if (!logs.length) h += `<div class="empty">この日の記録はまだありません</div>`;
+  for (const l of logs) {
+    const ex = exById(l.exId), p = partById(ex.partId);
+    const s = ex.type === 'weight' ? logStats(l) : null;
+    h += `<button class="card log" style="width:100%;text-align:left;display:block" data-act="edit" data-id="${l.id}">
+      <div class="row between"><h3>${esc(ex.name)}</h3><span class="chip">${esc(p ? p.name : '')}</span></div>
+      <div class="sets">${ex.type === 'cardio' ? esc(setsText(l)) :
+        (validSets(l).map((x, i) => `<b>${i + 1}</b> ${fmt(toDisp(x.w))}${unit()} × ${x.r}回`).join('<br>') || '<span class="muted">セット未入力</span>')}</div>
+      ${s && s.rm ? `<div class="sub" style="margin-top:6px">推定1RM ${fmt(toDisp(s.rm))}${unit()}・ボリューム ${fmt(toDisp(s.vol))}${unit()}</div>` : ''}
+      ${l.memo ? `<div class="sub" style="margin-top:6px">📝 ${esc(l.memo)}</div>` : ''}
+    </button>`;
+  }
+  h += `<button class="btn primary" data-act="addEx" style="margin-top:6px">＋ 種目を追加</button></div>`;
+  return h;
+}
+
+function viewCal() {
+  const [y, m] = st.calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+  const counts = {};
+  for (const l of db.logs) if (isFilled(l) && l.date.startsWith(st.calMonth)) counts[l.date] = (counts[l.date] || 0) + 1;
+  const tdays = Object.keys(counts).length;
+  let h = `<h1>履歴</h1><div class="wrap"><div class="card">
+    <div class="calhead"><button data-act="mprev">‹</button><b>${y}年${m}月</b><button data-act="mnext">›</button></div>
+    <div class="cal">${WD.map((w, i) => `<div class="w ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}`;
+  for (let i = 0; i < first.getDay(); i++) h += '<div></div>';
+  const t = today();
+  for (let d = 1; d <= days; d++) {
+    const ds = `${st.calMonth}-${pad(d)}`;
+    h += `<button class="${counts[ds] ? 'has' : ''} ${ds === t ? 'today' : ''}" data-act="goday" data-d="${ds}">${d}${counts[ds] ? `<span class="dot">●</span>` : ''}</button>`;
+  }
+  h += `</div><div class="sub" style="text-align:center;margin-top:10px">この月のトレーニング日数 <b style="color:var(--tx)">${tdays}日</b></div></div>`;
+  h += `<h2 style="margin-left:4px">部位ごとの前回トレーニング</h2><div class="card">`;
+  for (const p of sortedParts()) {
+    const d = lastDateOfPart(p.id);
+    const n = d ? daysBetween(d, t) : null;
+    h += `<div class="partrow"><span>${esc(p.name)}</span><span><span class="days ${n != null && n >= 7 ? 'warn' : ''}">${sinceLabel(d)}</span>${d ? ` <span class="sub">(${md(d)})</span>` : ''}</span></div>`;
+  }
+  h += `</div></div>`;
+  return h;
+}
+
+function viewGraph() {
+  const used = new Set(db.logs.filter(isFilled).map((l) => l.exId));
+  if (!st.gEx) {
+    const last = db.logs.filter(isFilled).sort((a, b) => b.date.localeCompare(a.date))[0];
+    st.gEx = last ? last.exId : (db.body.length ? 'body-w' : null);
+  }
+  let opts = '';
+  for (const p of sortedParts()) {
+    const exs = db.exercises.filter((e) => e.partId === p.id && used.has(e.id));
+    if (exs.length) opts += `<optgroup label="${esc(p.name)}">${exs.map((e) => `<option value="${e.id}" ${st.gEx === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`;
+  }
+  opts += `<optgroup label="からだ"><option value="body-w" ${st.gEx === 'body-w' ? 'selected' : ''}>体重</option><option value="body-f" ${st.gEx === 'body-f' ? 'selected' : ''}>体脂肪率</option></optgroup>`;
+  const ex = exById(st.gEx);
+  let metrics = '';
+  if (ex && ex.type === 'weight') {
+    if (!['rm', 'max', 'vol'].includes(st.gMetric)) st.gMetric = 'rm';
+    metrics = `<div class="seg" style="margin-top:8px">${[['rm', '推定1RM'], ['max', '最大重量'], ['vol', 'ボリューム']].map(([k, n]) => `<button class="${st.gMetric === k ? 'on' : ''}" data-act="gmetric" data-k="${k}">${n}</button>`).join('')}</div>`;
+  } else if (ex && ex.type === 'cardio') {
+    if (!['min', 'km'].includes(st.gMetric)) st.gMetric = 'min';
+    metrics = `<div class="seg" style="margin-top:8px">${[['min', '時間'], ['km', '距離']].map(([k, n]) => `<button class="${st.gMetric === k ? 'on' : ''}" data-act="gmetric" data-k="${k}">${n}</button>`).join('')}</div>`;
+  }
+  const ranges = [[30, '1ヶ月'], [90, '3ヶ月'], [365, '1年'], [0, '全期間']];
+  let h = `<h1>グラフ</h1><div class="wrap"><div class="card">
+    <select id="gEx">${opts}</select>${metrics}
+    <div class="seg" style="margin-top:8px">${ranges.map(([k, n]) => `<button class="${st.gRange === k ? 'on' : ''}" data-act="grange" data-k="${k}">${n}</button>`).join('')}</div>
+    <div style="margin-top:14px"><canvas id="chart"></canvas></div><div id="gsum" class="sub" style="text-align:center;margin-top:6px"></div></div>`;
+  // 履歴一覧
+  h += `<h2 style="margin-left:4px">記録一覧</h2><div class="card">`;
+  if (ex) {
+    const ls = db.logs.filter((l) => l.exId === ex.id && isFilled(l)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
+    h += ls.map((l) => `<div class="hist"><span class="muted" style="min-width:52px">${md(l.date)}</span><span style="text-align:right;flex:1">${esc(setsText(l))}</span></div>`).join('') || '<div class="empty">記録なし</div>';
+  } else if (st.gEx && st.gEx.startsWith('body')) {
+    const bs = [...db.body].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
+    h += bs.map((b) => `<div class="hist"><span class="muted">${md(b.date)}</span><span>${b.weight != null ? fmt(b.weight) + 'kg' : '-'}　${b.fat != null ? fmt(b.fat) + '%' : '-'}</span></div>`).join('') || '<div class="empty">記録なし（ツール画面から体重を記録できます）</div>';
+  } else h += '<div class="empty">まだ記録がありません</div>';
+  h += '</div></div>';
+  return h;
+}
+
+function graphPoints() {
+  const from = st.gRange ? addDays(today(), -st.gRange) : '0000-00-00';
+  if (st.gEx === 'body-w' || st.gEx === 'body-f') {
+    const k = st.gEx === 'body-w' ? 'weight' : 'fat';
+    return { pts: db.body.filter((b) => b.date >= from && b[k] != null).sort((a, b) => a.date.localeCompare(b.date)).map((b) => ({ d: b.date, y: b[k] })), u: k === 'weight' ? 'kg' : '%' };
+  }
+  const ex = exById(st.gEx); if (!ex) return { pts: [], u: '' };
+  const byDate = {};
+  for (const l of db.logs) {
+    if (l.exId !== ex.id || l.date < from || !isFilled(l)) continue;
+    let y;
+    if (ex.type === 'cardio') y = st.gMetric === 'km' ? (l.km || 0) : (l.min || 0);
+    else { const s = logStats(l); y = toDisp(st.gMetric === 'max' ? s.max : st.gMetric === 'vol' ? s.vol : s.rm); }
+    byDate[l.date] = Math.max(byDate[l.date] || 0, y);
+  }
+  const u = ex.type === 'cardio' ? (st.gMetric === 'km' ? 'km' : '分') : unit();
+  return { pts: Object.keys(byDate).sort().map((d) => ({ d, y: byDate[d] })), u };
+}
+
+function drawGraph() {
+  const cv = $('#chart'); if (!cv) return;
+  const { pts, u } = graphPoints();
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0, 0, W, H);
+  c.font = '11px -apple-system,sans-serif';
+  if (!pts.length) { c.fillStyle = '#8b919c'; c.font = '14px -apple-system,sans-serif'; c.textAlign = 'center'; c.fillText('この期間の記録はありません', W / 2, H / 2); $('#gsum').textContent = ''; return; }
+  const L = 44, R = 12, T = 12, B = 24;
+  const xs = pts.map((p) => parseYmd(p.d).getTime()), ys = pts.map((p) => p.y);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) { x0 -= 3 * 864e5; x1 += 3 * 864e5; }
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const padY = (y1 - y0) * 0.15 || Math.max(1, y1 * 0.1); y0 -= padY; y1 += padY; if (y0 < 0) y0 = 0;
+  const X = (x) => L + (x - x0) / (x1 - x0) * (W - L - R), Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  c.strokeStyle = '#2c313a'; c.fillStyle = '#8b919c'; c.lineWidth = 1; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) { const v = y0 + (y1 - y0) * i / 4, yy = Y(v); c.beginPath(); c.moveTo(L, yy); c.lineTo(W - R, yy); c.stroke(); c.fillText(fmt(v), L - 6, yy); }
+  c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText(md(ymd(new Date(x0))), L, H - B + 8); c.textAlign = 'right'; c.fillText(md(ymd(new Date(x1))), W - R, H - B + 8);
+  // 面
+  const grad = c.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, 'rgba(255,122,61,.28)'); grad.addColorStop(1, 'rgba(255,122,61,0)');
+  c.beginPath(); pts.forEach((p, i) => { const a = X(xs[i]), b = Y(p.y); i ? c.lineTo(a, b) : c.moveTo(a, b); });
+  c.lineTo(X(xs[xs.length - 1]), H - B); c.lineTo(X(xs[0]), H - B); c.closePath(); c.fillStyle = grad; c.fill();
+  c.beginPath(); pts.forEach((p, i) => { const a = X(xs[i]), b = Y(p.y); i ? c.lineTo(a, b) : c.moveTo(a, b); });
+  c.strokeStyle = '#ff7a3d'; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke();
+  c.fillStyle = '#ff7a3d'; pts.forEach((p, i) => { c.beginPath(); c.arc(X(xs[i]), Y(p.y), 3.2, 0, 7); c.fill(); });
+  const best = Math.max(...ys), lastV = ys[ys.length - 1], firstV = ys[0];
+  const diff = lastV - firstV;
+  $('#gsum').innerHTML = `最高 <b style="color:var(--tx)">${fmt(best)}${u}</b>　最新 <b style="color:var(--tx)">${fmt(lastV)}${u}</b>　期間内の変化 <b style="color:${diff >= 0 ? 'var(--ok)' : 'var(--ng)'}">${diff >= 0 ? '+' : ''}${fmt(diff)}${u}</b>`;
+}
+
+function viewTool() {
+  const w = num(st.rmW), r = parseInt(st.rmR, 10);
+  const one = w && r ? e1rm(w, r) : 0;
+  let h = `<h1>ツール</h1><div class="wrap">
+  <h2 style="margin-left:4px">RM計算</h2><div class="card">
+    <div class="row"><input id="rmW" inputmode="decimal" placeholder="重量" value="${esc(st.rmW)}"><span class="sub">${unit()}</span><span class="sub">×</span><input id="rmR" inputmode="numeric" placeholder="回数" value="${esc(st.rmR)}"><span class="sub">回</span></div>
+    <div id="rmOut">${rmTable(one)}</div>
+  </div>
+
+  <h2 style="margin-left:4px">体重・体脂肪率</h2><div class="card">
+    <div class="row"><input type="date" id="bD" value="${today()}" style="flex:1.3"><input id="bW" inputmode="decimal" placeholder="体重kg"><input id="bF" inputmode="decimal" placeholder="体脂肪%"></div>
+    <button class="btn primary" data-act="bsave" style="margin-top:10px">記録する</button>
+    <div style="margin-top:8px">${[...db.body].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((b) => `<div class="hist"><span class="muted">${md(b.date)}</span><span>${b.weight != null ? fmt(b.weight) + 'kg' : '-'}　${b.fat != null ? fmt(b.fat) + '%' : '-'}</span><button class="sub" data-act="bdel" data-d="${b.date}">削除</button></div>`).join('')}</div>
+  </div></div>`;
+  return h;
+}
+function rmTable(one) {
+  if (!one) return `<div class="sub" style="text-align:center;margin-top:12px">重量と回数を入れると推定1RMを計算します</div>`;
+  const rows = [100, 95, 90, 85, 80, 75, 70, 65, 60].map((p) => {
+    const reps = p === 100 ? 1 : Math.max(1, Math.round(30 * (100 / p - 1)));
+    return `<tr><td>${p}%</td><td>${fmt(one * p / 100)}${unit()}</td><td class="sub">${reps}回程度</td></tr>`;
+  }).join('');
+  return `<div class="big1rm">${fmt(one)}${unit()}</div><div class="sub" style="text-align:center;margin-bottom:8px">推定1RM（Epley式）</div><table class="rm">${rows}</table>`;
+}
+
+function viewSet() {
+  let h = `<h1>設定</h1><div class="wrap">
+  <h2 style="margin-left:4px">部位と種目</h2>`;
+  for (const p of sortedParts()) {
+    const exs = db.exercises.filter((e) => e.partId === p.id);
+    h += `<div class="card"><div class="row between"><b>${esc(p.name)}</b><span class="row" style="gap:4px"><button class="btn sm" data-act="pren" data-id="${p.id}">名前変更</button><button class="btn sm" data-act="pdel" data-id="${p.id}">削除</button></span></div>
+      ${exs.length > 1 ? '<div class="sub" style="margin-top:4px;font-size:12px">種目を長押しすると、ドラッグで並べ替えられます</div>' : ''}
+      <div class="ex-list" data-part="${p.id}" style="margin-top:6px">${exs.map((e) => `<div class="hist ex-row" data-id="${e.id}"><span class="nm"><span class="grip">≡</span>${esc(e.name)}${e.rest ? ` <span class="chip">休憩${restLabel(e.rest)}</span>` : ''}</span><span class="row" style="gap:14px"><button class="sub" data-act="eren" data-id="${e.id}">変更</button><button class="sub" style="color:var(--ng)" data-act="edel" data-id="${e.id}">削除</button></span></div>`).join('')}</div>
+      <button class="btn ghost" style="margin-top:8px;padding:10px" data-act="eadd" data-id="${p.id}">＋ 種目を追加</button></div>`;
+  }
+  h += `<button class="btn ghost" data-act="padd">＋ 部位を追加</button>
+  <h2 style="margin-left:4px">データの保存</h2><div class="card">${syncHtml()}
+    <div class="sub" style="margin-top:8px">記録はあなた専用の保存場所にあり、他の人からは見えません。</div></div>
+  <h2 style="margin-left:4px">バックアップ</h2><div class="card">
+    <div class="sub" style="margin-bottom:10px">書き出したファイルは、あとでPWA版（ホーム画面のアプリ）に読み込んで引き継げます。</div>
+    <button class="btn primary" data-act="export">データを書き出す</button>
+    <button class="btn" data-act="import" style="margin-top:8px">データを読み込む</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <button class="btn danger" data-act="reset" style="margin-top:20px">すべてのデータを削除</button>
+  <div class="foot">REP LOG v${APP_VERSION}</div></div>`;
+  return h;
+}
+
+/* ---------- シート（種目追加・記録編集） ---------- */
+function openSheet(html) { const s = $('#sheet'); s.innerHTML = html; s.scrollTop = 0; requestAnimationFrame(() => s.classList.add('open')); }
+async function closeSheet() {
+  $('#sheet').classList.remove('open');
+  if (st.editing) {
+    const id = st.editing, cur = () => db.logs.find((x) => x.id === id);
+    let l = cur();
+    if (l && l.fresh && isFilled(l)) {
+      const keep = await ask('前回と同じ内容で記録しますか？', { ok: '記録する', cancel: '取り消す' });
+      l = cur();
+      if (l) { if (keep) delete l.fresh; else db.logs = db.logs.filter((x) => x.id !== id); save(); }
+    } else if (l && !isFilled(l) && !l.memo) { db.logs = db.logs.filter((x) => x.id !== id); save(); }
+    else if (l && l.fresh) { delete l.fresh; save(); }
+  }
+  st.editing = null; st.sheetMode = null; render(); syncTimer();
+}
+
+function sheetPick() {
+  st.sheetMode = 'pick';
+  if (!st.addPart) st.addPart = sortedParts()[0]?.id;
+  let h = `<div class="sheethead"><button data-act="close">閉じる</button><div class="t">種目を選ぶ</div><span style="min-width:60px"></span></div><div class="wrap" style="padding-top:12px">
+  <div class="parts">${sortedParts().map((p) => `<button class="${st.addPart === p.id ? 'on' : ''}" data-act="pickpart" data-id="${p.id}"><div class="n">${esc(p.name)}</div><div class="sub">${sinceLabel(lastDateOfPart(p.id))}</div></button>`).join('')}</div>
+  <h2 style="margin-left:4px">${esc(partById(st.addPart)?.name || '')}</h2><div class="list">`;
+  const exs = db.exercises.filter((e) => e.partId === st.addPart);
+  h += exs.map((e) => { const d = lastDateOfEx(e.id); return `<button class="item" data-act="pickex" data-id="${e.id}"><span>${esc(e.name)}</span><span class="sub">${d ? md(d) + '・' + sinceLabel(d) : ''}</span></button>`; }).join('');
+  h += `<button class="btn ghost" data-act="eadd" data-id="${st.addPart}">＋ 新しい種目を追加</button></div></div>`;
+  openSheet(h);
+}
+
+function sheetEdit(id) {
+  const first = st.editing !== id;
+  st.sheetMode = 'edit'; st.editing = id; if (first) syncTimer();
+  const l = db.logs.find((x) => x.id === id); const ex = exById(l.exId);
+  const prev = prevLog(l.exId, l.date);
+  let h = `<div class="sheethead"><button data-act="close">完了</button><div class="t">${esc(ex.name)}</div><span style="min-width:60px;text-align:right" class="sub">${md(l.date)}</span></div><div class="wrap" style="padding-top:12px">`;
+  h += `<div class="card"><div class="row between"><span class="sub">前回 ${prev ? md(prev.date) + '（' + sinceLabel(prev.date) + '）' : ''}</span>${l.fresh ? '<span class="chip">前回の内容を入力済み</span>' : ''}</div>
+    <div style="margin-top:6px;font-size:14px">${prev ? esc(setsText(prev)) : '<span class="muted">この種目の記録はまだありません</span>'}</div></div>`;
+  if (ex.type === 'cardio') {
+    h += `<div class="card"><div class="row"><div style="flex:1"><div class="sub">時間（分）</div><input data-f="min" inputmode="decimal" value="${l.min ?? ''}"></div><div style="flex:1"><div class="sub">距離（km）</div><input data-f="km" inputmode="decimal" value="${l.km ?? ''}"></div></div></div>`;
+  } else {
+    const s = logStats(l);
+    const best = db.logs.filter((x) => x.exId === ex.id && x.id !== l.id && isFilled(x)).reduce((m, x) => Math.max(m, logStats(x).rm), 0);
+    h += `<div class="stat" style="margin-bottom:10px"><div><div class="k">今回の推定1RM</div><div class="v" id="stRm">${s.rm ? fmt(toDisp(s.rm)) : '-'}<span class="sub"> ${unit()}</span></div></div><div><div class="k">自己ベスト(1RM)</div><div class="v">${best ? fmt(toDisp(best)) : '-'}<span class="sub"> ${unit()}</span></div></div><div><div class="k">ボリューム</div><div class="v" id="stVol">${s.vol ? fmt(toDisp(s.vol)) : '-'}</div></div></div>`;
+    h += `<div class="card" style="padding:6px 12px">${(l.sets || []).map((x, i) => `<div class="set"><span class="no">${i + 1}</span>
+      <input data-f="w" data-i="${i}" inputmode="decimal" value="${x.w != null ? fmt(toDisp(x.w)) : ''}" placeholder="0"><span class="u">${unit()}</span>
+      <input class="r" data-f="r" data-i="${i}" inputmode="numeric" value="${x.r ?? ''}" placeholder="0"><span class="u">回</span>
+      <button class="ic del" data-act="delset" data-i="${i}">✕</button></div>`).join('') || '<div class="empty" style="padding:16px 0">「＋ セット追加」から入力してください</div>'}</div>
+      <button class="btn primary" data-act="addset">＋ セット追加</button>`;
+  }
+  h += `<div class="sub" style="margin:16px 4px 6px">メモ</div><textarea data-f="memo" placeholder="フォーム・調子など">${esc(l.memo || '')}</textarea>
+    <button class="btn danger" data-act="dellog" style="margin-top:20px">この記録を削除</button></div>`;
+  const s = $('#sheet'); const keep = s.classList.contains('open') ? s.scrollTop : 0;
+  openSheet(h); s.scrollTop = keep;
+}
+
+/* ---------- タイマー ---------- */
+const tm = { end: 0, iv: null, done: false };
+let actx = null;
+function unlockAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+function beep() {
+  try {
+    unlockAudio(); if (!actx) return;
+    [0, 0.35, 0.7].forEach((t) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const s = actx.currentTime + t; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.4, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.25); o.start(s); o.stop(s + 0.27); });
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+}
+const fmtSec = (n) => `${Math.floor(n / 60)}:${pad(n % 60)}`;
+// 休憩時間：記録中の種目に設定があればそれ、なければ共通の初期値
+function editingEx() { const l = st.editing && db.logs.find((x) => x.id === st.editing); return l ? exById(l.exId) : null; }
+const curRest = () => { const e = editingEx(); return (e && e.rest) || db.settings.rest; };
+const restLabel = (x) => x < 60 ? x + '秒' : (x % 60 ? (x / 60).toFixed(1) : x / 60) + '分';
+function timerIdle() {
+  clearInterval(tm.iv); tm.running = false; tm.done = false;
+  const e = editingEx(), r = curRest();
+  $('#timer').className = 'idle'; $('#tLbl').textContent = e ? `休憩タイマー・${e.name}` : '休憩タイマー'; $('#tTime').textContent = fmtSec(r);
+  const opts = [30, 45, 60, 90, 120, 150, 180, 240, 300]; if (!opts.includes(r)) opts.push(r);
+  $('#tSel').innerHTML = opts.sort((a, b) => a - b).map((x) => `<option value="${x}" ${r === x ? 'selected' : ''}>${restLabel(x)}</option>`).join('');
+}
+function syncTimer() { if (!tm.running) timerIdle(); }
+function startTimer(sec) { unlockAudio(); tm.end = Date.now() + sec * 1000; tm.done = false; tm.running = true; $('#timer').className = 'run'; clearInterval(tm.iv); tm.iv = setInterval(tick, 250); tick(); }
+function tick() {
+  const left = Math.ceil((tm.end - Date.now()) / 1000);
+  if (left <= 0) {
+    if (!tm.done) { tm.done = true; beep(); $('#timer').className = 'run done'; $('#tLbl').textContent = '休憩終了'; }
+    $('#tTime').textContent = '0:00';
+    if (left < -8) timerIdle();
+    return;
+  }
+  $('#tLbl').textContent = '休憩中'; $('#tTime').textContent = fmtSec(left);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tm.running) tick(); });
+
+/* ---------- 書き出し・読み込み ---------- */
+async function exportData() {
+  const json = JSON.stringify({ version: 1, settings: db.settings, parts: db.parts, exercises: db.exercises, logs: db.logs, body: db.body }, null, 1);
+  const name = `replog-backup-${today()}.json`;
+  try { const dl = await claude.use('downloads'); if (dl) { await dl.save({ filename: name, data: json }); return; } } catch (e) { if (e && e.code === 'declined') return; }
+  try { await navigator.clipboard.writeText(json); notice('ダウンロードできなかったため、データをクリップボードにコピーしました。メモ帳などに貼り付けて「.json」で保存してください。'); }
+  catch (e) { notice('書き出しに失敗しました。'); }
+}
+function importData(file) {
+  const rd = new FileReader();
+  rd.onload = async () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || !Array.isArray(d.parts) || !Array.isArray(d.exercises) || !Array.isArray(d.logs)) throw new Error();
+      if (!(await ask(`記録 ${d.logs.length}件 を読み込みます。今のデータは上書きされます。よろしいですか？`, { ok: '読み込む' }))) return;
+      d.body = d.body || []; d.settings = Object.assign({ unit: 'kg', rest: 90 }, d.settings || {});
+      db = { version: 1, settings: d.settings, parts: d.parts, exercises: d.exercises, logs: d.logs, body: d.body }; save(); render(); toast('読み込みました');
+    } catch (e) { notice('このファイルは読み込めませんでした。REP LOGで書き出したファイルを選んでください。'); }
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- 操作 ---------- */
+document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+/* ---------- 種目の並べ替え（長押し → ドラッグ） ---------- */
+let drag = null, press = null;
+const exRows = (list) => [...list.querySelectorAll('.ex-row')];
+function pressStart(target, x, y) {
+  const row = target.closest && target.closest('.ex-row');
+  if (!row || target.closest('button') || drag) return;
+  row.classList.add('pressing');
+  press = { row, x, y, t: setTimeout(() => { row.classList.remove('pressing'); press = null; dragStart(row, y); }, 420) };
+}
+function pressCancel() { if (press) { clearTimeout(press.t); press.row.classList.remove('pressing'); press = null; } }
+function pressMove(x, y) { if (press && Math.hypot(x - press.x, y - press.y) > 8) pressCancel(); }
+function dragStart(row, y) {
+  const r = row.getBoundingClientRect();
+  drag = { row, list: row.parentElement, grab: y - r.top };
+  row.classList.add('dragging');
+  if (navigator.vibrate) navigator.vibrate(15);
+  dragMove(y);
+}
+function dragMove(y) {
+  const d = drag, row = d.row;
+  row.style.transform = '';
+  const sibs = exRows(d.list).filter((x) => x !== row);
+  let before = null;
+  for (const x of sibs) { const r = x.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = x; break; } }
+  if (before) { if (row.nextElementSibling !== before) d.list.insertBefore(row, before); }
+  else if (sibs.length && d.list.lastElementChild !== row) d.list.appendChild(row);
+  const lr = d.list.getBoundingClientRect(), top = row.getBoundingClientRect().top;
+  const ty = Math.max(lr.top, Math.min(lr.bottom - row.offsetHeight, y - d.grab)) - top;
+  row.style.transform = `translateY(${ty}px)`;
+  if (y < 130) window.scrollBy(0, -10); else if (y > innerHeight - 110) window.scrollBy(0, 10);
+}
+function dragEnd() {
+  const d = drag; drag = null;
+  d.row.classList.remove('dragging'); d.row.style.transform = '';
+  const ids = exRows(d.list).map((r) => r.dataset.id), part = d.list.dataset.part;
+  const before = db.exercises.filter((e) => e.partId === part).map((e) => e.id).join();
+  if (ids.join() === before) return;
+  const byId = new Map(db.exercises.map((e) => [e.id, e]));
+  const ordered = ids.map((i) => byId.get(i)).filter(Boolean); let k = 0;
+  db.exercises = db.exercises.map((e) => (e.partId === part && ordered[k] ? ordered[k++] : e));
+  save(); const sy = window.scrollY; render(); window.scrollTo(0, sy); toast('並び順を保存しました');
+}
+document.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (e.touches.length === 1) pressStart(e.target, t.clientX, t.clientY); }, { passive: true });
+document.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (drag) { e.preventDefault(); dragMove(t.clientY); } else pressMove(t.clientX, t.clientY); }, { passive: false });
+document.addEventListener('touchend', () => { pressCancel(); if (drag) dragEnd(); });
+document.addEventListener('touchcancel', () => { pressCancel(); if (drag) dragEnd(); });
+document.addEventListener('mousedown', (e) => { if (e.button === 0 && !e.sourceCapabilities?.firesTouchEvents) pressStart(e.target, e.clientX, e.clientY); });
+document.addEventListener('mousemove', (e) => { if (drag) { e.preventDefault(); dragMove(e.clientY); } else pressMove(e.clientX, e.clientY); });
+document.addEventListener('mouseup', () => { pressCancel(); if (drag) dragEnd(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.ex-row')) e.preventDefault(); });
+
+document.addEventListener('click', async (ev) => {
+  const nb = ev.target.closest('#nav button');
+  if (nb) { st.tab = nb.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id, i = b.dataset.i != null ? +b.dataset.i : null;
+  const L = st.editing ? db.logs.find((x) => x.id === st.editing) : null;
+  switch (a) {
+    case 'dprev': st.date = addDays(st.date, -1); render(); break;
+    case 'dnext': st.date = addDays(st.date, 1); render(); break;
+    case 'addEx': sheetPick(); break;
+    case 'close': closeSheet(); break;
+    case 'pickpart': st.addPart = id; sheetPick(); break;
+    case 'pickex': {
+      let l = db.logs.find((x) => x.date === st.date && x.exId === id);
+      if (!l) {
+        const ex = exById(id), prev = prevLog(id, st.date);
+        l = { id: uid(), date: st.date, exId: id, sets: [], memo: '' };
+        if (ex.type === 'cardio') { if (prev) { l.min = prev.min; l.km = prev.km; l.fresh = true; } }
+        else if (prev) { l.sets = validSets(prev).map((s) => ({ w: s.w, r: s.r })); l.fresh = true; }
+        else l.sets = [{ w: null, r: null }];
+        db.logs.push(l); save();
+      }
+      sheetEdit(l.id); break;
+    }
+    case 'edit': sheetEdit(id); break;
+    case 'addset': {
+      const last = L.sets[L.sets.length - 1]; const prev = prevLog(L.exId, L.date);
+      const base = last || (prev && validSets(prev)[0]) || { w: null, r: null };
+      L.sets.push({ w: base.w, r: base.r }); delete L.fresh; save(); sheetEdit(L.id);
+      const s = $('#sheet'); s.scrollTop = s.scrollHeight; break;
+    }
+    case 'delset': L.sets.splice(i, 1); delete L.fresh; save(); sheetEdit(L.id); break;
+    case 'copyprev': {
+      const p = prevLog(L.exId, L.date); if (!p) break;
+      if ((validSets(L).length || L.min || L.km) && !(await ask('今回の入力を前回の内容で置き換えますか？'))) break;
+      if (exById(L.exId).type === 'cardio') { L.min = p.min; L.km = p.km; }
+      else L.sets = validSets(p).map((s) => ({ w: s.w, r: s.r }));
+      save(); sheetEdit(L.id); toast('前回の記録をコピーしました'); break;
+    }
+    case 'dellog': if (await ask('この記録を削除しますか？', { ok: '削除', danger: true })) { db.logs = db.logs.filter((x) => x.id !== L.id); save(); st.editing = null; closeSheet(); } break;
+    case 'tgo': startTimer(curRest()); break;
+    case 'tstop': timerIdle(); break;
+    case 'mprev': case 'mnext': { const [y, m] = st.calMonth.split('-').map(Number); const d = new Date(y, m - 1 + (a === 'mnext' ? 1 : -1), 1); st.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); break; }
+    case 'goday': st.date = b.dataset.d; st.tab = 'rec'; render(); window.scrollTo(0, 0); break;
+    case 'gmetric': st.gMetric = b.dataset.k; render(); break;
+    case 'grange': st.gRange = +b.dataset.k; render(); break;
+    case 'bsave': {
+      const d = $('#bD').value || today(), w = num($('#bW').value), f = num($('#bF').value);
+      if (w == null && f == null) { toast('体重か体脂肪率を入力してください'); break; }
+      const ex = db.body.find((x) => x.date === d);
+      if (ex) { if (w != null) ex.weight = w; if (f != null) ex.fat = f; } else db.body.push({ date: d, weight: w, fat: f });
+      save(); render(); toast('記録しました'); break;
+    }
+    case 'bdel': if (await ask('この日の体重記録を削除しますか？', { ok: '削除', danger: true })) { db.body = db.body.filter((x) => x.date !== b.dataset.d); save(); render(); } break;
+    case 'unit': db.settings.unit = b.dataset.u; save(); render(); toast(`単位を${b.dataset.u}にしました`); break;
+    case 'padd': { const n = await askText('追加する部位の名前'); if (n && n.trim()) { db.parts.push({ id: uid(), name: n.trim(), order: db.parts.length }); save(); render(); } break; }
+    case 'pren': { const n = await askText('部位の名前', partById(id).name); const p = partById(id); if (p && n && n.trim()) { p.name = n.trim(); save(); render(); } break; }
+    case 'pdel': {
+      if (db.exercises.some((e) => e.partId === id)) { notice('この部位には種目があります。先に種目を削除してください。'); break; }
+      if (await ask('この部位を削除しますか？', { ok: '削除', danger: true })) { db.parts = db.parts.filter((p) => p.id !== id); save(); render(); } break;
+    }
+    case 'eadd': {
+      const n = await askText('追加する種目の名前'); if (!n || !n.trim()) break;
+      db.exercises.push({ id: uid(), partId: id, name: n.trim(), type: 'weight' }); save();
+      if (st.sheetMode === 'pick') sheetPick(); else render(); break;
+    }
+    case 'eren': { const n = await askText('種目の名前', exById(id).name); const e = exById(id); if (e && n && n.trim()) { e.name = n.trim(); save(); render(); } break; }
+    case 'edel': {
+      const cnt = db.logs.filter((l) => l.exId === id).length;
+      if (await ask(cnt ? `この種目の記録 ${cnt}件 も一緒に削除されます。よろしいですか？` : 'この種目を削除しますか？', { ok: '削除', danger: true })) {
+        db.exercises = db.exercises.filter((e) => e.id !== id); db.logs = db.logs.filter((l) => l.exId !== id); if (st.gEx === id) st.gEx = null; save(); render();
+      } break;
+    }
+    case 'export': exportData(); break;
+    case 'import': $('#importFile').click(); break;
+    case 'reset': if (await ask('すべての記録と設定を削除します。元に戻せません。よろしいですか？', { ok: '削除', danger: true }) && await ask('本当に削除しますか？', { ok: 'すべて削除', danger: true })) { db = defaultData(); save(); render(); toast('削除しました'); } break;
+  }
+});
+
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t.id === 'rmW' || t.id === 'rmR') { st.rmW = $('#rmW').value; st.rmR = $('#rmR').value; const w = num(st.rmW), r = parseInt(st.rmR, 10); $('#rmOut').innerHTML = rmTable(w && r ? e1rm(w, r) : 0); return; }
+  const f = t.dataset.f; if (!f || !st.editing) return;
+  const L = db.logs.find((x) => x.id === st.editing); if (!L) return;
+  if (f !== 'memo' && L.fresh) delete L.fresh;
+  if (f === 'memo') L.memo = t.value;
+  else if (f === 'min' || f === 'km') L[f] = num(t.value);
+  else if (f === 'w') L.sets[+t.dataset.i].w = fromDisp(num(t.value));
+  else if (f === 'r') { const r = parseInt(t.value, 10); L.sets[+t.dataset.i].r = isNaN(r) ? null : r; }
+  save();
+  if (f === 'w' || f === 'r') { const s = logStats(L); const a = $('#stRm'), v = $('#stVol'); if (a) a.innerHTML = `${s.rm ? fmt(toDisp(s.rm)) : '-'}<span class="sub"> ${unit()}</span>`; if (v) v.textContent = s.vol ? fmt(toDisp(s.vol)) : '-'; }
+});
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.id === 'dateIn' && t.value) { st.date = t.value; render(); }
+  else if (t.id === 'gEx') { st.gEx = t.value; render(); }
+  else if (t.id === 'tSel') { const e = editingEx(); if (e) { e.rest = +t.value; toast(`${e.name}の休憩を${restLabel(+t.value)}にしました`); } else db.settings.rest = +t.value; save(); timerIdle(); }
+  else if (t.id === 'importFile' && t.files[0]) { importData(t.files[0]); t.value = ''; }
+});
+window.addEventListener('resize', () => { if (st.tab === 'graph') drawGraph(); });
+
+// 日付が変わってから再度開いたとき「今日」に合わせる
+let lastSeenDay = today();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastSeenDay) { if (st.date === lastSeenDay) st.date = today(); lastSeenDay = today(); if (!st.sheetMode) render(); } });
+
+timerIdle();
+render();
+
+setTimeout(() => { initRemote().catch(() => setSync('local')); }, 0);
+</script>
+</body>
+</html>
