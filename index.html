@@ -20,7 +20,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
-body{padding-top:var(--st);padding-bottom:calc(64px + var(--sb));overscroll-behavior-y:none}
+body{padding-top:calc(var(--st) + 58px);padding-bottom:calc(64px + var(--sb));overscroll-behavior-y:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;font-size:16px;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--acc)}
@@ -53,14 +53,16 @@ nav button.on{color:var(--acc)}
 .datebar{display:flex;align-items:center;gap:8px;margin:12px 12px 4px}
 .datebar button{width:44px;height:44px;border-radius:12px;background:var(--card);font-size:22px}
 .datebar input{text-align:center;font-weight:600;background:var(--card);border:0;height:44px}
-.daylabel{text-align:center;color:var(--sub);font-size:13px;margin-bottom:12px}
+.daylabel{display:flex;align-items:center;justify-content:space-between;color:var(--sub);font-size:13px;margin:4px 12px 12px}
+.daylabel .seg{width:120px}
+.daylabel .seg button{padding:6px 4px}
 .log h3{margin:0;font-size:16px}
 .log .sets{margin-top:8px;font-size:14px;line-height:1.7;color:#cfd3da}
 .log .sets b{color:var(--acc2);font-weight:600;display:inline-block;min-width:20px}
 .empty{text-align:center;color:var(--sub);padding:28px 0 18px;font-size:14px}
 
 /* sheet */
-#sheet{position:fixed;inset:0;background:var(--bg);z-index:40;overflow-y:auto;padding:calc(var(--st) + 0px) 0 calc(24px + var(--sb));transform:translateY(100%);transition:transform .25s ease;-webkit-overflow-scrolling:touch}
+#sheet{position:fixed;left:0;right:0;bottom:0;top:calc(var(--st) + 58px);background:var(--bg);z-index:40;overflow-y:auto;padding:0 0 calc(24px + var(--sb));transform:translateY(100%);transition:transform .25s ease;-webkit-overflow-scrolling:touch}
 #sheet:not(.open){visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
 #sheet.open{transform:none}
 .sheethead{position:sticky;top:0;background:rgba(17,19,24,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:10px 12px;z-index:2;border-bottom:1px solid var(--line)}
@@ -75,13 +77,11 @@ nav button.on{color:var(--acc)}
 .set{display:flex;align-items:center;gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}
 .set:last-child{border-bottom:0}
 .set .no{width:20px;color:var(--acc2);font-weight:700;text-align:center;font-size:14px}
-.set input{width:64px;padding:9px 6px;text-align:right}
-.set input.r{width:50px}
+.set input{width:84px;padding:10px 8px;text-align:right}
+.set input.r{width:64px}
 .set .u{font-size:12px;color:var(--sub)}
-.set .tg{font-size:12px;padding:7px 7px;border-radius:8px;background:var(--card2);color:var(--sub);margin-left:auto}
-.set .tg.on{background:#4a2c1d;color:var(--acc2)}
 .set .ic{width:34px;height:34px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:15px}
-.set .ic.del{background:transparent;color:var(--sub)}
+.set .ic.del{background:transparent;color:var(--sub);margin-left:auto}
 .stat{display:flex;gap:8px}
 .stat div{flex:1;background:var(--card2);border-radius:10px;padding:8px 10px}
 .stat .k{font-size:11px;color:var(--sub)}
@@ -116,17 +116,23 @@ table.rm td:nth-child(2),table.rm td:nth-child(3){text-align:right}
 .presets button.on{background:var(--acc);color:#fff}
 
 /* timer */
-#timer{position:fixed;left:10px;right:10px;bottom:calc(var(--sb) + 72px);z-index:60;background:#2a1a12;border:1px solid #5a321d;border-radius:14px;display:flex;align-items:center;gap:6px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-#timer[hidden]{display:none}
-#timer .lbl{font-size:12px;color:var(--acc2)}
-#timer b{font-size:24px;font-variant-numeric:tabular-nums;margin-right:auto;min-width:72px}
-#timer button{background:#3d2617;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600}
-#timer.done{background:var(--acc);border-color:var(--acc)}
+#timer{position:fixed;left:0;right:0;top:0;z-index:60;background:#1a1d23;border-bottom:1px solid var(--line);padding:calc(var(--st) + 6px) 12px 6px;display:flex;align-items:center;gap:6px;height:calc(var(--st) + 58px)}
+#timer .tl{margin-right:auto}
+#timer .lbl{font-size:11px;color:var(--sub)}
+#timer b{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1}
+#timer button{background:var(--card2);border-radius:9px;padding:9px 11px;font-size:13px;font-weight:600}
+#timer #tGo{background:var(--acc);color:#fff;padding:9px 16px}
+#timer select{width:auto;padding:8px 10px;font-size:14px;border-radius:9px}
+#timer.idle #tRun{display:none}
+#timer.run #tSel,#timer.run #tGo{display:none}
+#tRun{display:flex;gap:6px}
+#timer.run{background:#2a1a12;border-bottom-color:#5a321d}
+#timer.run .lbl{color:var(--acc2)}
+#timer.done{background:var(--acc)}
 #timer.done .lbl,#timer.done b{color:#fff}
-#toast{position:fixed;left:50%;top:calc(var(--st) + 12px);transform:translateX(-50%);background:#2b3039;color:var(--tx);padding:10px 16px;border-radius:99px;font-size:13px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#timer.done #tRun button{background:rgba(0,0,0,.2)}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 68px);transform:translateX(-50%);background:#2b3039;color:var(--tx);padding:10px 16px;border-radius:99px;font-size:13px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1}
-body.timing{padding-bottom:calc(140px + var(--sb))}
-body.timing #sheet{padding-bottom:calc(110px + var(--sb))}
 .foot{text-align:center;color:var(--sub);font-size:11px;margin:24px 0 8px}
 </style>
 </head>
@@ -143,18 +149,17 @@ body.timing #sheet{padding-bottom:calc(110px + var(--sb))}
 
 <div id="sheet"></div>
 
-<div id="timer" hidden>
-  <div><div class="lbl" id="tLbl">休憩</div><b id="tTime">0:00</b></div>
-  <span style="flex:1"></span>
-  <button data-act="tminus">−15</button>
-  <button data-act="tplus">+15</button>
-  <button data-act="tstop">停止</button>
+<div id="timer" class="idle">
+  <div class="tl"><div class="lbl" id="tLbl">休憩タイマー</div><b id="tTime">1:30</b></div>
+  <select id="tSel"></select>
+  <button id="tGo" data-act="tgo">スタート</button>
+  <span id="tRun"><button data-act="tminus">−15</button><button data-act="tplus">+15</button><button data-act="tstop">停止</button></span>
 </div>
 <div id="toast"></div>
 
 <script>
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const KEY = 'replog-data-v1';
 
 /* ---------- 便利関数 ---------- */
@@ -258,7 +263,7 @@ function setsText(log) {
     if (log.km) a.push(`${fmt(log.km)}km`);
     return a.join(' / ') || '-';
   }
-  return validSets(log).map((s) => `${fmt(toDisp(s.w))}${unit()}×${s.r}${s.assist ? '(補)' : ''}`).join('　');
+  return validSets(log).map((s) => `${fmt(toDisp(s.w))}${unit()}×${s.r}`).join('　');
 }
 
 /* ---------- 状態 ---------- */
@@ -276,7 +281,7 @@ function viewRec() {
   const logs = db.logs.filter((l) => l.date === st.date && exById(l.exId));
   const label = st.date === today() ? '今日' : st.date === addDays(today(), -1) ? '昨日' : '';
   let h = `<div class="datebar"><button data-act="dprev">‹</button><input type="date" id="dateIn" value="${st.date}"><button data-act="dnext">›</button></div>
-  <div class="daylabel">${mdw(st.date)}${label ? '・' + label : ''}</div><div class="wrap">`;
+  <div class="daylabel"><span>${mdw(st.date)}${label ? '・' + label : ''}</span><div class="seg">${['kg', 'lbs'].map((u) => `<button class="${unit() === u ? 'on' : ''}" data-act="unit" data-u="${u}">${u}</button>`).join('')}</div></div><div class="wrap">`;
   if (!logs.length) h += `<div class="empty">この日の記録はまだありません</div>`;
   for (const l of logs) {
     const ex = exById(l.exId), p = partById(ex.partId);
@@ -284,7 +289,7 @@ function viewRec() {
     h += `<button class="card log" style="width:100%;text-align:left;display:block" data-act="edit" data-id="${l.id}">
       <div class="row between"><h3>${esc(ex.name)}</h3><span class="chip">${esc(p ? p.name : '')}</span></div>
       <div class="sets">${ex.type === 'cardio' ? esc(setsText(l)) :
-        (validSets(l).map((x, i) => `<b>${i + 1}</b> ${fmt(toDisp(x.w))}${unit()} × ${x.r}回${x.assist ? ' <span class="chip">補助</span>' : ''}`).join('<br>') || '<span class="muted">セット未入力</span>')}</div>
+        (validSets(l).map((x, i) => `<b>${i + 1}</b> ${fmt(toDisp(x.w))}${unit()} × ${x.r}回`).join('<br>') || '<span class="muted">セット未入力</span>')}</div>
       ${s && s.rm ? `<div class="sub" style="margin-top:6px">推定1RM ${fmt(toDisp(s.rm))}${unit()}・ボリューム ${fmt(toDisp(s.vol))}${unit()}</div>` : ''}
       ${l.memo ? `<div class="sub" style="margin-top:6px">📝 ${esc(l.memo)}</div>` : ''}
     </button>`;
@@ -410,10 +415,6 @@ function viewTool() {
   const w = num(st.rmW), r = parseInt(st.rmR, 10);
   const one = w && r ? e1rm(w, r) : 0;
   let h = `<h1>ツール</h1><div class="wrap">
-  <h2 style="margin-left:4px">休憩タイマー</h2><div class="card"><div class="presets">
-    ${[30, 60, 90, 120, 180].map((s) => `<button data-act="tstart" data-s="${s}" class="${db.settings.rest === s ? 'on' : ''}">${s < 60 ? s + '秒' : (s / 60) + '分'}</button>`).join('')}
-  </div><div class="sub" style="margin-top:8px">記録画面の ⏱ ボタンでは、設定画面の「休憩タイマーの初期値」で計測します。</div></div>
-
   <h2 style="margin-left:4px">RM計算</h2><div class="card">
     <div class="row"><input id="rmW" inputmode="decimal" placeholder="重量" value="${esc(st.rmW)}"><span class="sub">${unit()}</span><span class="sub">×</span><input id="rmR" inputmode="numeric" placeholder="回数" value="${esc(st.rmR)}"><span class="sub">回</span></div>
     <div id="rmOut">${rmTable(one)}</div>
@@ -437,10 +438,6 @@ function rmTable(one) {
 
 function viewSet() {
   let h = `<h1>設定</h1><div class="wrap">
-  <h2 style="margin-left:4px">基本</h2><div class="card">
-    <div class="row between"><span>重量の単位</span><div class="seg" style="width:140px">${['kg', 'lbs'].map((u) => `<button class="${unit() === u ? 'on' : ''}" data-act="unit" data-u="${u}">${u}</button>`).join('')}</div></div>
-    <div class="row between" style="margin-top:12px"><span>休憩タイマーの初期値</span><select id="restSel" style="width:120px">${[30, 45, 60, 90, 120, 150, 180, 240].map((s) => `<option value="${s}" ${db.settings.rest === s ? 'selected' : ''}>${s}秒</option>`).join('')}</select></div>
-  </div>
   <h2 style="margin-left:4px">部位と種目</h2>`;
   for (const p of sortedParts()) {
     const exs = db.exercises.filter((e) => e.partId === p.id);
@@ -464,7 +461,12 @@ function viewSet() {
 function openSheet(html) { const s = $('#sheet'); s.innerHTML = html; s.scrollTop = 0; requestAnimationFrame(() => s.classList.add('open')); }
 function closeSheet() {
   $('#sheet').classList.remove('open');
-  if (st.editing) { const l = db.logs.find((x) => x.id === st.editing); if (l && !isFilled(l) && !l.memo) { db.logs = db.logs.filter((x) => x !== l); save(); } }
+  if (st.editing) {
+    const l = db.logs.find((x) => x.id === st.editing);
+    if (l && l.fresh && isFilled(l) && !confirm('前回と同じ内容で記録しますか？\n「キャンセル」でこの種目の記録を取り消します。')) { db.logs = db.logs.filter((x) => x !== l); save(); }
+    else if (l && !isFilled(l) && !l.memo) { db.logs = db.logs.filter((x) => x !== l); save(); }
+    else if (l && l.fresh) { delete l.fresh; save(); }
+  }
   st.editing = null; st.sheetMode = null; render();
 }
 
@@ -485,7 +487,7 @@ function sheetEdit(id) {
   const l = db.logs.find((x) => x.id === id); const ex = exById(l.exId);
   const prev = prevLog(l.exId, l.date);
   let h = `<div class="sheethead"><button data-act="close">完了</button><div class="t">${esc(ex.name)}</div><span style="min-width:60px;text-align:right" class="sub">${md(l.date)}</span></div><div class="wrap" style="padding-top:12px">`;
-  h += `<div class="card"><div class="row between"><span class="sub">前回 ${prev ? md(prev.date) + '（' + sinceLabel(prev.date) + '）' : ''}</span>${prev ? `<button class="btn sm" data-act="copyprev">前回をコピー</button>` : ''}</div>
+  h += `<div class="card"><div class="row between"><span class="sub">前回 ${prev ? md(prev.date) + '（' + sinceLabel(prev.date) + '）' : ''}</span>${l.fresh ? '<span class="chip">前回の内容を入力済み</span>' : ''}</div>
     <div style="margin-top:6px;font-size:14px">${prev ? esc(setsText(prev)) : '<span class="muted">この種目の記録はまだありません</span>'}</div></div>`;
   if (ex.type === 'cardio') {
     h += `<div class="card"><div class="row"><div style="flex:1"><div class="sub">時間（分）</div><input data-f="min" inputmode="decimal" value="${l.min ?? ''}"></div><div style="flex:1"><div class="sub">距離（km）</div><input data-f="km" inputmode="decimal" value="${l.km ?? ''}"></div></div></div>`;
@@ -496,8 +498,6 @@ function sheetEdit(id) {
     h += `<div class="card" style="padding:6px 12px">${(l.sets || []).map((x, i) => `<div class="set"><span class="no">${i + 1}</span>
       <input data-f="w" data-i="${i}" inputmode="decimal" value="${x.w != null ? fmt(toDisp(x.w)) : ''}" placeholder="0"><span class="u">${unit()}</span>
       <input class="r" data-f="r" data-i="${i}" inputmode="numeric" value="${x.r ?? ''}" placeholder="0"><span class="u">回</span>
-      <button class="tg ${x.assist ? 'on' : ''}" data-act="assist" data-i="${i}">補助</button>
-      <button class="ic" data-act="rest" title="休憩タイマー">⏱</button>
       <button class="ic del" data-act="delset" data-i="${i}">✕</button></div>`).join('') || '<div class="empty" style="padding:16px 0">「＋ セット追加」から入力してください</div>'}</div>
       <button class="btn primary" data-act="addset">＋ セット追加</button>`;
   }
@@ -518,20 +518,24 @@ function beep() {
   } catch (e) {}
   if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
 }
-function startTimer(sec) { unlockAudio(); tm.end = Date.now() + sec * 1000; tm.done = false; $('#timer').hidden = false; document.body.classList.add('timing'); $('#timer').classList.remove('done'); clearInterval(tm.iv); tm.iv = setInterval(tick, 250); tick(); }
+const fmtSec = (n) => `${Math.floor(n / 60)}:${pad(n % 60)}`;
+function timerIdle() {
+  clearInterval(tm.iv); tm.running = false; tm.done = false;
+  $('#timer').className = 'idle'; $('#tLbl').textContent = '休憩タイマー'; $('#tTime').textContent = fmtSec(db.settings.rest);
+  $('#tSel').innerHTML = [30, 45, 60, 90, 120, 150, 180, 240].map((x) => `<option value="${x}" ${db.settings.rest === x ? 'selected' : ''}>${x < 60 ? x + '秒' : (x % 60 ? (x / 60).toFixed(1) : x / 60) + '分'}</option>`).join('');
+}
+function startTimer(sec) { unlockAudio(); tm.end = Date.now() + sec * 1000; tm.done = false; tm.running = true; $('#timer').className = 'run'; clearInterval(tm.iv); tm.iv = setInterval(tick, 250); tick(); }
 function tick() {
   const left = Math.ceil((tm.end - Date.now()) / 1000);
   if (left <= 0) {
-    if (!tm.done) { tm.done = true; beep(); $('#timer').classList.add('done'); $('#tLbl').textContent = '休憩終了'; }
+    if (!tm.done) { tm.done = true; beep(); $('#timer').className = 'run done'; $('#tLbl').textContent = '休憩終了'; }
     $('#tTime').textContent = '0:00';
-    if (left < -8) stopTimer();
+    if (left < -8) timerIdle();
     return;
   }
-  $('#tLbl').textContent = '休憩';
-  $('#tTime').textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
+  $('#tLbl').textContent = '休憩中'; $('#tTime').textContent = fmtSec(left);
 }
-function stopTimer() { clearInterval(tm.iv); $('#timer').hidden = true; document.body.classList.remove('timing'); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#timer').hidden) tick(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tm.running) tick(); });
 
 /* ---------- 書き出し・読み込み ---------- */
 async function exportData() {
@@ -574,31 +578,36 @@ document.addEventListener('click', (ev) => {
     case 'pickpart': st.addPart = id; sheetPick(); break;
     case 'pickex': {
       let l = db.logs.find((x) => x.date === st.date && x.exId === id);
-      if (!l) { l = { id: uid(), date: st.date, exId: id, sets: [], memo: '' }; db.logs.push(l); save(); }
+      if (!l) {
+        const ex = exById(id), prev = prevLog(id, st.date);
+        l = { id: uid(), date: st.date, exId: id, sets: [], memo: '' };
+        if (ex.type === 'cardio') { if (prev) { l.min = prev.min; l.km = prev.km; l.fresh = true; } }
+        else if (prev) { l.sets = validSets(prev).map((s) => ({ w: s.w, r: s.r })); l.fresh = true; }
+        else l.sets = [{ w: null, r: null }];
+        db.logs.push(l); save();
+      }
       sheetEdit(l.id); break;
     }
     case 'edit': sheetEdit(id); break;
     case 'addset': {
       const last = L.sets[L.sets.length - 1]; const prev = prevLog(L.exId, L.date);
       const base = last || (prev && validSets(prev)[0]) || { w: null, r: null };
-      L.sets.push({ w: base.w, r: base.r, assist: false }); save(); sheetEdit(L.id);
+      L.sets.push({ w: base.w, r: base.r }); delete L.fresh; save(); sheetEdit(L.id);
       const s = $('#sheet'); s.scrollTop = s.scrollHeight; break;
     }
-    case 'delset': L.sets.splice(i, 1); save(); sheetEdit(L.id); break;
-    case 'assist': L.sets[i].assist = !L.sets[i].assist; save(); sheetEdit(L.id); break;
-    case 'rest': startTimer(db.settings.rest); break;
+    case 'delset': L.sets.splice(i, 1); delete L.fresh; save(); sheetEdit(L.id); break;
     case 'copyprev': {
       const p = prevLog(L.exId, L.date); if (!p) break;
       if ((validSets(L).length || L.min || L.km) && !confirm('今回の入力を前回の内容で置き換えますか？')) break;
       if (exById(L.exId).type === 'cardio') { L.min = p.min; L.km = p.km; }
-      else L.sets = validSets(p).map((s) => ({ w: s.w, r: s.r, assist: !!s.assist }));
+      else L.sets = validSets(p).map((s) => ({ w: s.w, r: s.r }));
       save(); sheetEdit(L.id); toast('前回の記録をコピーしました'); break;
     }
     case 'dellog': if (confirm('この記録を削除しますか？')) { db.logs = db.logs.filter((x) => x.id !== L.id); save(); st.editing = null; closeSheet(); } break;
-    case 'tstart': db.settings.rest = +b.dataset.s; save(); startTimer(+b.dataset.s); render(); break;
-    case 'tplus': tm.end += 15000; if (tm.done) { tm.done = false; $('#timer').classList.remove('done'); } tick(); break;
+    case 'tgo': startTimer(db.settings.rest); break;
+    case 'tplus': tm.end += 15000; if (tm.done) { tm.done = false; $('#timer').className = 'run'; } tick(); break;
     case 'tminus': tm.end -= 15000; tick(); break;
-    case 'tstop': stopTimer(); break;
+    case 'tstop': timerIdle(); break;
     case 'mprev': case 'mnext': { const [y, m] = st.calMonth.split('-').map(Number); const d = new Date(y, m - 1 + (a === 'mnext' ? 1 : -1), 1); st.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); break; }
     case 'goday': st.date = b.dataset.d; st.tab = 'rec'; render(); window.scrollTo(0, 0); break;
     case 'gmetric': st.gMetric = b.dataset.k; render(); break;
@@ -611,7 +620,7 @@ document.addEventListener('click', (ev) => {
       save(); render(); toast('記録しました'); break;
     }
     case 'bdel': if (confirm('この日の体重記録を削除しますか？')) { db.body = db.body.filter((x) => x.date !== b.dataset.d); save(); render(); } break;
-    case 'unit': db.settings.unit = b.dataset.u; save(); render(); break;
+    case 'unit': db.settings.unit = b.dataset.u; save(); render(); toast(`単位を${b.dataset.u}にしました`); break;
     case 'padd': { const n = prompt('追加する部位の名前'); if (n && n.trim()) { db.parts.push({ id: uid(), name: n.trim(), order: db.parts.length }); save(); render(); } break; }
     case 'pren': { const p = partById(id); const n = prompt('部位の名前', p.name); if (n && n.trim()) { p.name = n.trim(); save(); render(); } break; }
     case 'pdel': {
@@ -642,6 +651,7 @@ document.addEventListener('input', (ev) => {
   if (t.id === 'rmW' || t.id === 'rmR') { st.rmW = $('#rmW').value; st.rmR = $('#rmR').value; const w = num(st.rmW), r = parseInt(st.rmR, 10); $('#rmOut').innerHTML = rmTable(w && r ? e1rm(w, r) : 0); return; }
   const f = t.dataset.f; if (!f || !st.editing) return;
   const L = db.logs.find((x) => x.id === st.editing); if (!L) return;
+  if (f !== 'memo' && L.fresh) delete L.fresh;
   if (f === 'memo') L.memo = t.value;
   else if (f === 'min' || f === 'km') L[f] = num(t.value);
   else if (f === 'w') L.sets[+t.dataset.i].w = fromDisp(num(t.value));
@@ -653,7 +663,7 @@ document.addEventListener('change', (ev) => {
   const t = ev.target;
   if (t.id === 'dateIn' && t.value) { st.date = t.value; render(); }
   else if (t.id === 'gEx') { st.gEx = t.value; render(); }
-  else if (t.id === 'restSel') { db.settings.rest = +t.value; save(); toast('保存しました'); }
+  else if (t.id === 'tSel') { db.settings.rest = +t.value; save(); timerIdle(); }
   else if (t.id === 'importFile' && t.files[0]) { importData(t.files[0]); t.value = ''; }
 });
 window.addEventListener('resize', () => { if (st.tab === 'graph') drawGraph(); });
@@ -662,6 +672,7 @@ window.addEventListener('resize', () => { if (st.tab === 'graph') drawGraph(); }
 let lastSeenDay = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastSeenDay) { if (st.date === lastSeenDay) st.date = today(); lastSeenDay = today(); if (!st.sheetMode) render(); } });
 
+timerIdle();
 render();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

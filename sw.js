@@ -1,5 +1,5 @@
 // アプリを更新したら、この CACHE の番号を必ず上げること（例: v1.0.1）
-const CACHE = 'replog-v1.0.0';
+const CACHE = 'replog-v1.1.0';
 const ASSETS = [
   './',
   './index.html',
